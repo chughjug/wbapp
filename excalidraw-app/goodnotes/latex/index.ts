@@ -9,8 +9,24 @@ export {
 } from "./figures";
 export type { DocFigure } from "./figures";
 
-export { getEngine, listEngines, liteEngine, registerEngine } from "./engine";
+export {
+  clsiEngine,
+  getEngine,
+  listEngines,
+  liteEngine,
+  registerEngine,
+} from "./engine";
 export type { LatexEngine } from "./engine";
+
+export {
+  compileEndpoint,
+  compileWithClsi,
+  isCompileConfigured,
+} from "./clsi";
+export type { CompileRequest, CompileResult, Compiler } from "./clsi";
+
+export { PdfPreview } from "./PdfPreview";
+export type { PdfPreviewProps } from "./PdfPreview";
 
 export {
   flushLatexSaves,

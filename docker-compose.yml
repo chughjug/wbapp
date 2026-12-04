@@ -19,5 +19,45 @@ services:
       - ./yarn.lock:/opt/node_app/yarn.lock
       - notused:/opt/node_app/app/node_modules
 
+  # Real TeX for the LaTeX document type: Overleaf's compile service.
+  #
+  # Optional. Nothing else here needs it — without it the editor falls
+  # back to the in-browser renderer and simply does not offer "Real
+  # TeX". Start it with:
+  #
+  #   docker compose up clsi
+  #
+  # then point the app at it with VITE_APP_LATEX_COMPILE_URL, e.g.
+  # http://localhost:3013 in excalidraw-app/.env.local.
+  #
+  # The image is not on Docker Hub; build it from Overleaf's repo once:
+  #
+  #   git clone --depth 1 https://github.com/overleaf/overleaf
+  #   docker build overleaf -t overleaf/clsi -f overleaf/services/clsi/Dockerfile
+  #   docker pull texlive/texlive
+  #
+  # Read before exposing this anywhere: CLSI runs each compile in a
+  # sibling container, which is why the Docker socket is mounted. That
+  # is a privileged mount and an unauthenticated API — it belongs on a
+  # private network, behind auth and a rate limit, never on the public
+  # internet. On Linux the compiles directory has an ownership quirk
+  # documented in services/clsi/README.md upstream.
+  clsi:
+    image: overleaf/clsi
+    profiles: ["latex"]
+    ports:
+      - "127.0.0.1:3013:3013"
+    environment:
+      - LISTEN_ADDRESS=0.0.0.0
+      - SANDBOXED_COMPILES=true
+      - TEXLIVE_IMAGE=texlive/texlive
+      - TEXLIVE_IMAGE_USER=root
+      - SANDBOXED_COMPILES_HOST_DIR_COMPILES=${PWD}/clsi-compiles
+    volumes:
+      - ./clsi-compiles:/overleaf/services/clsi/compiles
+      - ./clsi-cache:/overleaf/services/clsi/cache
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: on-failure
+
 volumes:
   notused:

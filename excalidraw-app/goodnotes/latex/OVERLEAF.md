@@ -9,11 +9,11 @@ vendored into `./overleaf/`. Licensing consequences are in
 | Half | Upstream | Status |
 | --- | --- | --- |
 | Editor — CodeMirror 6 + their LR grammar | `services/web/frontend/js/features/source-editor` | **Vendored.** |
-| Typesetting — CLSI, a REST service running TeX Live | `services/clsi` | Not yet wired up. |
+| Typesetting — CLSI, a REST service running TeX Live | `services/clsi` | **Spoken to over HTTP**, not vendored. |
 
 There is no client-side renderer anywhere in the Overleaf tree, so
-nothing from Overleaf replaces LaTeX.js in the browser. The two halves
-are independent and the editor half is done.
+nothing from Overleaf replaces LaTeX.js in the browser — which is why
+the compile half is a server and the live preview is not.
 
 ## The editor
 
@@ -107,36 +107,62 @@ It used to write `elements: []`, which was harmless while a LaTeX
 document could not hold a drawing and silently destroyed one the moment
 it could.
 
-## Typesetting, when it is wanted
+## Real TeX, via CLSI
 
-LaTeX.js still renders the preview, and should stay: it is instant and
-offline, which is what the rest of this app is, and Overleaf's compile
-is a round trip to a container running a real TeX job.
+The second half is built. The engine picker in the editor offers **Real
+TeX** when a compile server is configured, and that pane compiles the
+document with pdfTeX and full TeX Live — packages, TikZ, BibTeX, custom
+macros — and shows the resulting PDF.
 
-CLSI is the complement, not the replacement — an explicit "Compile PDF"
-producing the real artefact with full TeX Live. The `LatexEngine` seam
-in `engine.ts` exists for exactly this, and `pdfjs-dist` is already a
-dependency.
+It appears only when `VITE_APP_LATEX_COMPILE_URL` is set. Offering an
+engine that cannot work is worse than not offering one, so with no
+server there is no picker and no button.
 
-Sketch, when someone picks it up:
+```bash
+# once: CLSI is not published to Docker Hub
+git clone --depth 1 https://github.com/overleaf/overleaf /tmp/overleaf
+docker build /tmp/overleaf -t overleaf/clsi -f /tmp/overleaf/services/clsi/Dockerfile
+docker pull texlive/texlive
+```
 
-- `POST <endpoint>/project/<id>/compile`, body `{compile: {options:
-  {compiler: 'pdflatex'}, resources: [{path: 'main.tex', content}]}}`.
-  The response lists output files; fetch the PDF, surface the `.log` on
-  failure.
-- Endpoint from `VITE_APP_LATEX_COMPILE_URL`. Unset must stay a
-  first-class state — most users will never run a compile server.
-- Debounce hard; compile only on request.
-- A `clsi` service in `docker-compose.yml` for local dev. Overleaf
-  supports running it standalone; their README has the invocation.
-- It spawns sibling containers through a mounted Docker socket, so it
-  needs a container host rather than anything serverless, and that
-  socket mount wants isolation and a rate limit in front of it.
+```bash
+docker compose --profile latex up clsi
+```
+
+```bash
+echo 'VITE_APP_LATEX_COMPILE_URL=http://localhost:3013' >> excalidraw-app/.env.local
+```
+
+### The two engines do different jobs
+
+LaTeX.js stays the live preview: instant, offline, rendered on every
+keystroke. CLSI is a round trip to a container running a real TeX job,
+so it compiles when asked and not before — the button is the feature.
+Neither replaces the other, and `engine.ts` holds both.
+
+### Things that will bite
+
+- **CORS.** The compile POST is cross-origin in any real deployment, so
+  CLSI must allow this app's origin. The PDF is shown by URL in an
+  iframe, which needs no CORS; the log is fetched and degrades to a
+  link when that is refused.
+- **CLSI is privileged.** It spawns sibling containers through a
+  mounted Docker socket and has no authentication. Private network,
+  auth and a rate limit in front — never public, never serverless.
+- **Figures do not reach it yet.** CLSI takes resources as text content
+  or a URL it fetches itself; there is no way to inline a binary from a
+  browser. So `\gnfigure` renders in the LaTeX.js preview but not in
+  the compiled PDF. The fix is to upload figure PNGs somewhere CLSI can
+  reach and pass `{path, url}` resources — this app already has storage
+  — but that is not written.
+- Project files persist per project id, so recompiles are incremental.
+  The doc id is the project id, sanitized before it reaches a path.
 
 ## Status
 
 Done: the vendoring, the adapter layer, the grammar build script, the
-editor rewired onto it, licence notices.
+editor rewired onto it, licence notices, drawings as figures, and the
+CLSI compile pane.
 
 Not done, and **not yet verified**: this was written in a session whose
 egress policy blocked both npm registries, so nothing here has been

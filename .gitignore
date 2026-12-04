@@ -34,3 +34,7 @@ meta*.json
 **/__harness.*
 **/__devmount.*
 **/__verify/
+
+# Local CLSI compile server working directories (docker compose --profile latex)
+clsi-compiles/
+clsi-cache/

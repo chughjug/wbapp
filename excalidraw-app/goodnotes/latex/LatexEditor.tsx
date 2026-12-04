@@ -16,8 +16,9 @@
 
 import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 
-import { getEngine, listEngines } from "./engine";
+import { clsiEngine, getEngine, listEngines } from "./engine";
 import { LatexPreview } from "./LatexPreview";
+import { PdfPreview } from "./PdfPreview";
 import { SourceEditor } from "./SourceEditor";
 import {
   flushLatexSaves,
@@ -204,11 +205,22 @@ export const LatexEditor: React.FC<LatexEditorProps> = ({
           </div>
         )}
 
-        <LatexPreview
-          source={typeset}
-          engineLabel={engine.label}
-          docId={docId}
-        />
+        {/*
+          The two engines are different kinds of thing, not two
+          settings of one: LaTeX.js renders on every keystroke in the
+          browser, CLSI runs a real TeX job on a server when asked. So
+          they are different panes rather than a shared one with a
+          flag.
+        */}
+        {engineId === clsiEngine.id ? (
+          <PdfPreview docId={docId} source={source ?? ""} />
+        ) : (
+          <LatexPreview
+            source={typeset}
+            engineLabel={engine.label}
+            docId={docId}
+          />
+        )}
       </div>
 
       <footer className="gn-tex__footer">

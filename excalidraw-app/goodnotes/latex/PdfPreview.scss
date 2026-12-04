@@ -1,0 +1,44 @@
+/** The CLSI pane: a toolbar, an optional log, and the PDF itself. */
+.gn-tex__pdf {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.gn-tex__pdfbar {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--default-border-color, #e6e6ea);
+}
+
+.gn-tex__compile {
+  font-weight: 600;
+}
+
+.gn-tex__log {
+  // The log is long and the PDF is the point; cap it and scroll.
+  flex: 0 0 auto;
+  max-height: 14rem;
+  margin: 0;
+  overflow: auto;
+  padding: 0.75rem;
+  background: var(--island-bg-color, #fafafa);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.gn-tex__pdfframe {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  // The browser's own PDF viewer. No pdf.js bundle, scrolling, search
+  // and printing included.
+  background: #525659;
+}

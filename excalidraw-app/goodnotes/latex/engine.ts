@@ -35,6 +35,8 @@
  * nothing in the editor, the storage or the export path changes.
  */
 
+import { isCompileConfigured } from "./clsi";
+
 export interface LatexEngine {
   id: string;
   label: string;
@@ -63,7 +65,28 @@ export const liteEngine: LatexEngine = {
   downloadBytes: 0,
 };
 
+/**
+ * Real TeX, over HTTP, when a compile server is configured.
+ *
+ * Registered only when `VITE_APP_LATEX_COMPILE_URL` is set, so the
+ * engine picker shows a single option — and no picker at all — for
+ * everyone who has not stood a TeX container up. Offering an engine
+ * that cannot work is worse than not offering one.
+ */
+export const clsiEngine: LatexEngine = {
+  id: "clsi",
+  label: "Real TeX",
+  description:
+    "pdfTeX with full TeX Live, compiled by Overleaf's CLSI. Everything LaTeX does — packages, TikZ, BibTeX, custom macros — but it needs the compile server and will not work offline.",
+  producesPdf: true,
+  downloadBytes: 0,
+};
+
 const engines = new Map<string, LatexEngine>([[liteEngine.id, liteEngine]]);
+
+if (isCompileConfigured()) {
+  engines.set(clsiEngine.id, clsiEngine);
+}
 
 /** Register an engine — the hook a downloadable wasm engine would use. */
 export const registerEngine = (engine: LatexEngine): void => {
