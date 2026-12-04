@@ -1,3 +1,8 @@
+// @ts-nocheck — vendored from overleaf/overleaf (AGPL-3.0), unmodified
+// apart from import rewrites. Written against Overleaf's tsconfig, not
+// this repo's, and not ours to fix in place; see ../NOTICE.md. This
+// suppresses errors *inside* this file only — exports are still typed,
+// so our own code is checked against them at the boundary.
 // 1. Convert from Ace `$1` to CodeMirror numbered placeholder format `${1}` or `#{1}` in snippets.
 // Note: metadata from the server still uses the old format, so it's not enough to convert all
 // the bundled data to the new format.
