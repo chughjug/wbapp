@@ -43,7 +43,13 @@ export interface LatexSource {
   docId: string;
   /** The `.tex` source. */
   text: string;
-  /** Engine the writer last chose; `"lite"` unless one was installed. */
+  /**
+   * Engine the writer last chose, as an id from `./engine`.
+   *
+   * Records written before the compile engine existed carry `"lite"`,
+   * which was never an engine id. `getEngine` maps anything unknown to
+   * the built-in one, so they keep working and need no migration.
+   */
   engineId: string;
   updatedAt: number;
 }
@@ -104,7 +110,7 @@ export const getLatexSource = async (
       const adopted: LatexSource = {
         docId,
         text: carried,
-        engineId: "lite",
+        engineId: "latexjs",
         updatedAt: Date.now(),
       };
       await set(docId, adopted, sourceStore);
@@ -119,7 +125,7 @@ export const getLatexSource = async (
 export const saveLatexSource = async (
   docId: string,
   text: string,
-  engineId = "lite",
+  engineId = "latexjs",
 ): Promise<LatexSource> => {
   const record: LatexSource = {
     docId,
@@ -202,7 +208,7 @@ export const LATEX_SAVE_DEBOUNCE_MS = 600;
 export const saveLatexSourceDebounced = (
   docId: string,
   text: string,
-  engineId = "lite",
+  engineId = "latexjs",
   wait: number = LATEX_SAVE_DEBOUNCE_MS,
 ): void => {
   const queued = pending.get(docId);

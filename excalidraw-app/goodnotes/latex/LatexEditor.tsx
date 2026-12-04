@@ -16,7 +16,7 @@
 
 import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 
-import { clsiEngine, getEngine, listEngines } from "./engine";
+import { clsiEngine, getEngine, listEngines, liteEngine } from "./engine";
 import { LatexPreview } from "./LatexPreview";
 import { PdfPreview } from "./PdfPreview";
 import { SourceEditor } from "./SourceEditor";
@@ -54,7 +54,7 @@ export const LatexEditor: React.FC<LatexEditorProps> = ({
   onOpenCanvas,
 }) => {
   const [source, setSource] = useState<string | null>(null);
-  const [engineId, setEngineId] = useState("lite");
+  const [engineId, setEngineId] = useState(liteEngine.id);
   const [showSource, setShowSource] = useState(true);
   const sourceId = useId();
   const engines = useMemo(() => listEngines(), []);
@@ -68,7 +68,7 @@ export const LatexEditor: React.FC<LatexEditorProps> = ({
         return;
       }
       setSource(stored?.text ?? STARTER_SOURCE);
-      setEngineId(stored?.engineId ?? "lite");
+      setEngineId(stored?.engineId ?? liteEngine.id);
     });
     return () => {
       cancelled = true;
@@ -172,7 +172,7 @@ export const LatexEditor: React.FC<LatexEditorProps> = ({
             <select
               className="gn-tex__engine"
               aria-label="Typesetting engine"
-              value={engineId}
+              value={engine.id}
               onChange={(event) => setEngineId(event.target.value)}
             >
               {engines.map((item) => (
@@ -212,7 +212,7 @@ export const LatexEditor: React.FC<LatexEditorProps> = ({
           they are different panes rather than a shared one with a
           flag.
         */}
-        {engineId === clsiEngine.id ? (
+        {engine.id === clsiEngine.id ? (
           <PdfPreview docId={docId} source={source ?? ""} />
         ) : (
           <LatexPreview
