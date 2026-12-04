@@ -59,6 +59,9 @@ export const STARTER_SOURCE = `\\documentclass{article}
 \\begin{document}
 \\maketitle
 
+% This document has a canvas too — press "Drawing" above. Name a frame
+% fig:something there, then place it here with \\gnfigure{something}.
+
 \\section{Question 1}
 
 State the problem here. Maths goes inline like $e^{i\\pi} + 1 = 0$, or on
@@ -128,11 +131,21 @@ export const saveLatexSource = async (
 
   // The copy that leaves the device. Failing this must not lose the
   // keystrokes already safely in the local store above.
+  //
+  // Read the scene before writing it. A LaTeX document may also carry
+  // drawings — see `./figures.ts` — and this used to write `elements:
+  // []`, so the first keystroke after a drawing was made silently
+  // destroyed it. The source is one key inside the scene, not the whole
+  // of it.
   try {
+    const existing = await getScene(docId);
     await saveScene(docId, {
-      elements: [],
-      appState: { goodnotesLatex: text } as never,
-      files: {},
+      elements: existing?.elements ?? [],
+      appState: {
+        ...(existing?.appState ?? {}),
+        goodnotesLatex: text,
+      } as never,
+      files: existing?.files ?? {},
     });
   } catch (error) {
     // eslint-disable-next-line no-console

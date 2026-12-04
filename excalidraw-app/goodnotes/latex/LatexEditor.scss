@@ -234,3 +234,34 @@
     margin: 2cm;
   }
 }
+
+/** Switch to this document's canvas. */
+.gn-tex__draw {
+  font-weight: 600;
+}
+
+/**
+ * The way back from the canvas to the typeset document.
+ *
+ * Floats over Excalidraw, which owns the whole viewport, so it is
+ * positioned against the window and sits above the canvas UI. Kept
+ * clear of the top-left, where Excalidraw's own panels live.
+ */
+.gn-tex__tocanvas {
+  position: fixed;
+  z-index: 5;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--default-border-color, #d6d6dc);
+  border-radius: 0.75rem;
+  background: var(--island-bg-color, #fff);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--button-hover-bg, #f1f0ff);
+  }
+}

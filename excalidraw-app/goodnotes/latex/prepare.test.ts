@@ -99,3 +99,58 @@ describe("naming what still will not render", () => {
     expect(findUnsupported("\\section{A}\n$x$")).toEqual([]);
   });
 });
+
+describe("gnfigure", () => {
+  it("replaces the macro with a marker and reports the figure", () => {
+    const { text, figures } = prepareSource("Before\n\\gnfigure{flow}\nAfter");
+
+    expect(figures).toEqual([
+      { name: "flow", caption: null, marker: "\u27e6fig:flow\u27e7" },
+    ]);
+    expect(text).toBe("Before\n\u27e6fig:flow\u27e7\nAfter");
+  });
+
+  it("keeps an optional caption", () => {
+    const { figures } = prepareSource("\\gnfigure[The pipeline]{flow}");
+
+    expect(figures).toEqual([
+      { name: "flow", caption: "The pipeline", marker: "\u27e6fig:flow\u27e7" },
+    ]);
+  });
+
+  it("records a figure placed twice, so both occurrences resolve", () => {
+    const { figures } = prepareSource("\\gnfigure{a}\n\\gnfigure{a}");
+
+    expect(figures).toHaveLength(2);
+    expect(figures.every((figure) => figure.name === "a")).toBe(true);
+  });
+
+  it("trims names, which are typed on a canvas", () => {
+    expect(prepareSource("\\gnfigure{ flow }").figures[0].name).toBe("flow");
+  });
+
+  it("drops a figure with no name rather than emitting an empty marker", () => {
+    const { text, figures } = prepareSource("a\\gnfigure{}b");
+
+    expect(figures).toEqual([]);
+    expect(text).toBe("ab");
+  });
+
+  it("leaves the macro alone inside verbatim", () => {
+    const source = "\\begin{verbatim}\\gnfigure{flow}\\end{verbatim}";
+
+    expect(prepareSource(source).text).toBe(source);
+    expect(prepareSource(source).figures).toEqual([]);
+  });
+
+  it("does not disturb the amsmath rewrite", () => {
+    const { text, rewritten, figures } = prepareSource(
+      "\\gnfigure{f}\n\\begin{equation}x\\end{equation}",
+    );
+
+    expect(figures).toHaveLength(1);
+    expect(rewritten).toEqual(["equation"]);
+    expect(text).toContain("\u27e6fig:f\u27e7");
+    expect(text).toContain("\\tag{1}");
+  });
+});

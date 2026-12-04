@@ -130,6 +130,24 @@ const GoodNotesRoot = () => {
     };
   }, [docId]);
 
+  /**
+   * A LaTeX document has two halves — the typeset document and the
+   * canvas its figures are drawn on — and this is which one is showing.
+   *
+   * They are never mounted at once, deliberately. Both write the same
+   * scene record (the source rides in `appState.goodnotesLatex`; see
+   * goodnotes/latex/store.ts), and two autosaving editors over one
+   * record is a lost-update race, not a layout problem. Switching
+   * flushes before it swaps.
+   *
+   * Resets with `docId` so opening a document always lands on the
+   * document rather than on wherever the last one was left.
+   */
+  const [latexCanvas, setLatexCanvas] = useState(false);
+  useEffect(() => {
+    setLatexCanvas(false);
+  }, [docId]);
+
   const [latexTitle, setLatexTitle] = useState("");
   useEffect(() => {
     if (!docId || isLatex !== true) {
@@ -226,7 +244,7 @@ const GoodNotesRoot = () => {
 
   return (
     <>
-      {isLatex === true && docId ? (
+      {isLatex === true && docId && !latexCanvas ? (
         <Suspense fallback={null}>
           <LatexEditor
             docId={docId}
@@ -237,6 +255,7 @@ const GoodNotesRoot = () => {
               setLatexTitle(title);
               void updateDocMeta(docId, { title });
             }}
+            onOpenCanvas={() => setLatexCanvas(true)}
           />
         </Suspense>
       ) : isLatex === null && docId && !isTransientScene ? null : (
@@ -253,6 +272,23 @@ const GoodNotesRoot = () => {
               onOpenDocument={openDocument}
             />
           </Suspense>
+          {/*
+            The way back out of a LaTeX document's canvas. Rendered here
+            rather than inside the editor so the canvas stays one
+            component with one owner, and so this appears only for the
+            documents that have a typeset half to return to.
+          */}
+          {latexCanvas && docId && (
+            <button
+              type="button"
+              className="gn-tex__tocanvas"
+              onClick={() => {
+                void flushSceneSaves().then(() => setLatexCanvas(false));
+              }}
+            >
+              ‹ Back to document
+            </button>
+          )}
         </>
       )}
       {newDocument.dialog}

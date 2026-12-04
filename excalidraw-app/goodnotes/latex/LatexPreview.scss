@@ -82,3 +82,29 @@
 .theme--dark .gn-tex__preview {
   background: #121212;
 }
+
+/**
+ * A drawing placed by `\gnfigure`.
+ *
+ * Centred and block-level like a LaTeX float, but it does not float:
+ * it stays where it was written. LaTeX.js has no float placement, and
+ * a figure that silently moved pages would be worse than one that
+ * stayed put.
+ */
+.gn-tex__figure {
+  margin: 1.2em auto;
+  text-align: center;
+
+  svg {
+    // Never wider than the page body, and never upscaled past its own
+    // size — an SVG stretched to fill the column reads as a mistake.
+    max-width: 100%;
+    height: auto;
+  }
+
+  figcaption {
+    margin-top: 0.5em;
+    font-size: 0.9em;
+    font-style: italic;
+  }
+}

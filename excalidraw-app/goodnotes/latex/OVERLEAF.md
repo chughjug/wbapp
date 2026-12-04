@@ -61,6 +61,42 @@ The directory is in `.eslintignore` and `.prettierignore` — it follows
 Overleaf's conventions, not this repo's, and reformatting it would
 destroy the diff against upstream. Keep new code out of it.
 
+## One document, drawn and typed
+
+A `.tex` document and a whiteboard are the same document here, not two
+sitting next to each other. The two halves share a `docId` and a scene
+record: the source rides in `appState.goodnotesLatex`, the drawing is
+the scene's `elements`.
+
+**Drawings reach the page as figures.** Name a frame `fig:flow` on the
+canvas and the source places it with `\gnfigure{flow}`, or
+`\gnfigure[A caption]{flow}`. Frames were already the canvas's way of
+grouping and clipping a region, so a figure needed no new element type
+and no migration for drawings made before the feature existed.
+`exportScene` clips to the frame when handed one as `exportingFrame`,
+and the result is inline SVG — sharp under zoom and in the printed PDF,
+which matters because export here is the browser's print pipeline.
+
+It is deliberately not `\includegraphics`: that addresses a file, and
+these are not files. The distinct name also stops a downloaded `.tex`
+from looking like it would compile unchanged elsewhere.
+
+`\gnfigure` never reaches LaTeX.js, which has never heard of it.
+`prepare.ts` rewrites it to a text marker and `LatexPreview` swaps the
+drawing in afterwards by walking text nodes. A marker whose frame is
+missing stays on the page as a visible `⟦fig:flow⟧` — that names the
+frame to go and create, where a blank space would not.
+
+**The two halves never mount at once.** Both write the same scene
+record, and two autosaving editors over one record is a lost-update
+race. The "Drawing" button flushes pending saves before switching, and
+"Back to document" does the same on the way back.
+
+This is also why `saveLatexSource` reads the scene before writing it.
+It used to write `elements: []`, which was harmless while a LaTeX
+document could not hold a drawing and silently destroyed one the moment
+it could.
+
 ## Typesetting, when it is wanted
 
 LaTeX.js still renders the preview, and should stay: it is instant and
