@@ -18,6 +18,15 @@
  * pins its own `@codemirror/*` copies, and two instances of
  * `@codemirror/state` in one bundle is the classic CM6 runtime failure.
  *
+ * That failure is not hypothetical here. Adding `@codemirror/autocomplete`
+ * and `@codemirror/lint` for the vendored code pulled `@codemirror/view`
+ * in under a `^6` range, yarn installed a second copy beside the app's
+ * exact pin, and the build stopped on two `KeyBinding` types that were
+ * structurally identical and came from different directories. Every
+ * `@codemirror/*` and `@lezer/*` package is therefore pinned in the root
+ * `resolutions`. **Add a CodeMirror package without adding it there and
+ * this breaks again** — at runtime too, not only in the typechecker.
+ *
  * CM6 needs no stylesheet import and no web worker; it injects its own
  * styles. Importing a CSS file for it is a common wrong step.
  */

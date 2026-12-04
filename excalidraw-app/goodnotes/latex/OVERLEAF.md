@@ -42,6 +42,16 @@ yarn --cwd excalidraw-app lezer-latex:generate
 Both outputs are committed, so a clone builds without a codegen step.
 Re-run it after touching the grammar. Upstream does not commit them.
 
+### One copy of CodeMirror, enforced
+
+Every `@codemirror/*` and `@lezer/*` package is pinned in the root
+`package.json` `resolutions`. The vendored code and this app must share
+one copy of `@codemirror/state`, `view` and `@lezer/common` or neither
+the types nor the runtime line up — a second copy is the classic CM6
+failure, and adding `autocomplete` and `lint` for this port caused
+exactly it. Add a CodeMirror package to `excalidraw-app` and add it to
+`resolutions` in the same commit.
+
 ### Metadata is empty, and that is load-bearing
 
 Upstream fills a `Metadata` object from a server that has parsed the
