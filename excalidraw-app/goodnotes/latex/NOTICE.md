@@ -43,12 +43,12 @@ The LaTeX language support for their CodeMirror 6 editor — 60 source
 files plus the grammar, out of the 403 in
 `services/web/frontend/js/features/source-editor`:
 
-| Path | Upstream path |
-| --- | --- |
-| `overleaf/lezer-latex/` | `…/source-editor/lezer-latex/` |
-| `overleaf/languages/latex/` | `…/source-editor/languages/latex/` |
-| `overleaf/utils/` | `…/source-editor/utils/` |
-| `overleaf/extensions/` | `…/source-editor/extensions/` |
+| Path                          | Upstream path                        |
+| ----------------------------- | ------------------------------------ |
+| `overleaf/lezer-latex/`       | `…/source-editor/lezer-latex/`       |
+| `overleaf/languages/latex/`   | `…/source-editor/languages/latex/`   |
+| `overleaf/utils/`             | `…/source-editor/utils/`             |
+| `overleaf/extensions/`        | `…/source-editor/extensions/`        |
 | `overleaf/commands/ranges.ts` | `…/source-editor/commands/ranges.ts` |
 
 None of Overleaf's server code is included. Nothing from

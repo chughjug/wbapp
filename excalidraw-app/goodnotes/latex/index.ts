@@ -18,11 +18,7 @@ export {
 } from "./engine";
 export type { LatexEngine } from "./engine";
 
-export {
-  compileEndpoint,
-  compileWithClsi,
-  isCompileConfigured,
-} from "./clsi";
+export { compileEndpoint, compileWithClsi, isCompileConfigured } from "./clsi";
 export type { CompileRequest, CompileResult, Compiler } from "./clsi";
 
 export { PdfPreview } from "./PdfPreview";

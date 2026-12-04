@@ -144,7 +144,10 @@ export const renderDocFigures = async (
     } catch (error) {
       // One unrenderable figure must not take the preview down with it.
       // eslint-disable-next-line no-console
-      console.error(`goodnotes/latex: could not render figure "${name}"`, error);
+      console.error(
+        `goodnotes/latex: could not render figure "${name}"`,
+        error,
+      );
     }
   }
 

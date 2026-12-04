@@ -165,9 +165,8 @@ export const compileWithClsi = async ({
 
   const files = body.compile?.outputFiles ?? [];
   const pick = (type: string, suffix: string) =>
-    files.find(
-      (file) => file.type === type || file.path?.endsWith(suffix),
-    )?.url;
+    files.find((file) => file.type === type || file.path?.endsWith(suffix))
+      ?.url;
 
   const pdf = pick("pdf", ".pdf");
   const logHref = pick("log", ".log");

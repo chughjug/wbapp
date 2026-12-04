@@ -6,10 +6,10 @@ vendored into `./overleaf/`. Licensing consequences are in
 
 ## Overleaf is two things
 
-| Half | Upstream | Status |
-| --- | --- | --- |
-| Editor — CodeMirror 6 + their LR grammar | `services/web/frontend/js/features/source-editor` | **Vendored.** |
-| Typesetting — CLSI, a REST service running TeX Live | `services/clsi` | **Spoken to over HTTP**, not vendored. |
+| Half                                                | Upstream                                          | Status                                 |
+| --------------------------------------------------- | ------------------------------------------------- | -------------------------------------- |
+| Editor — CodeMirror 6 + their LR grammar            | `services/web/frontend/js/features/source-editor` | **Vendored.**                          |
+| Typesetting — CLSI, a REST service running TeX Live | `services/clsi`                                   | **Spoken to over HTTP**, not vendored. |
 
 There is no client-side renderer anywhere in the Overleaf tree, so
 nothing from Overleaf replaces LaTeX.js in the browser — which is why
