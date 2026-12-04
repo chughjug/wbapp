@@ -1,26 +1,30 @@
 /**
  * The seam a real LaTeX engine would plug into.
  *
- * This app ships `liteEngine` — the subset parser in `./parse` plus the
- * MathJax this app already loads — because every real engine costs either
- * a licence this project cannot take or a download it cannot justify:
+ * This app ships `liteEngine` — LaTeX.js with Computer Modern and KaTeX —
+ * because every real TeX engine costs either a licence this project
+ * cannot take or a download it cannot justify:
  *
  * | Engine                     | Licence    | Download                         |
  * | -------------------------- | ---------- | -------------------------------- |
  * | SwiftLaTeX (pdfTeX/XeTeX)  | AGPL-3.0   | ~1.7 MB wasm, then ~27 MB of TeX |
  * | TeXlyre / busytex          | AGPL-3.0   | ~32 MB wasm + 90–400 MB packs    |
- * | Overleaf (self-hosted)     | AGPL-3.0   | 4.5–8.5 GB image, a build farm   |
- * | Tectonic via glyphtex      | MIT        | ~20–30 MB, packs on demand       |
+ * | Overleaf CLSI (self-hosted)| AGPL-3.0   | 4.5–8.5 GB image, a build farm   |
  * | Typst (not LaTeX)          | Apache-2.0 | ~28 MB (10.8 MB gzipped)         |
+ *
+ * There is no permissive real TeX for the browser. pdfTeX is GPL and the
+ * TeX Live packs are GPL-family, so every working browser build is
+ * copyleft — including Tectonic, whose core is MIT but whose browser
+ * builds go AGPL once they link MuPDF for preview. `./OVERLEAF.md`
+ * records that survey; an earlier version of this table listed an MIT
+ * browser engine as a viable opt-in download, and no such thing exists.
  *
  * AGPL is the hard one: this is an MIT Excalidraw fork, and linking AGPL
  * code into a network-delivered app would force the whole combined work
  * open. That is the owner's decision to make, not something to slip into
- * a feature branch. The MIT options are viable but only as an **opt-in
- * download**, and every one of them fetches packages from a TeX Live
- * endpoint at compile time — SwiftLaTeX's public one is already dead,
- * which is exactly the dependency an offline-first notes app must not
- * acquire by accident.
+ * a feature branch. Note the asymmetry that follows: GPL triggers on
+ * distribution, so shipping a wasm engine to a browser is distribution,
+ * while running TeX on a server and fetching back a PDF is not.
  *
  * So: the lite engine is the default and always works offline. Adding a
  * real one later means implementing `LatexEngine` and registering it —
