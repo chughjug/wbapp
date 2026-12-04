@@ -28,7 +28,10 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import { renderDocFigures } from "./figures";
 import { findUnsupported, prepareSource } from "./prepare";
+
+import type { PlacedFigure } from "./prepare";
 
 import "./LatexPreview.scss";
 
@@ -36,6 +39,8 @@ export interface LatexPreviewProps {
   source: string;
   /** Named in the error line so the engine is never ambiguous. */
   engineLabel: string;
+  /** Whose canvas `\gnfigure` draws from. */
+  docId: string;
 }
 
 interface RenderError {
@@ -59,9 +64,80 @@ const describeError = (error: unknown): RenderError => {
   };
 };
 
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Swap each figure marker in the rendered page for the drawing itself.
+ *
+ * Walks text nodes rather than touching innerHTML: the page LaTeX.js
+ * produced is real DOM, and re-serializing it to find a placeholder
+ * would throw away the KaTeX subtrees inside it.
+ *
+ * A marker whose frame is missing is left exactly as it is — a visible
+ * `⟦fig:name⟧` tells the writer which frame to go and name.
+ */
+const substituteFigures = (
+  host: HTMLElement,
+  placed: readonly PlacedFigure[],
+  drawings: Map<string, SVGSVGElement>,
+) => {
+  if (placed.length === 0) {
+    return;
+  }
+
+  const byMarker = new Map(placed.map((figure) => [figure.marker, figure]));
+  const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+  const hits: Text[] = [];
+
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    for (const marker of byMarker.keys()) {
+      if (node.data.includes(marker)) {
+        hits.push(node);
+        break;
+      }
+    }
+  }
+
+  for (const node of hits) {
+    const parts = node.data.split(
+      new RegExp(`(${[...byMarker.keys()].map(escapeRegExp).join("|")})`),
+    );
+    const fragment = document.createDocumentFragment();
+
+    for (const part of parts) {
+      const figure = byMarker.get(part);
+      const drawing = figure && drawings.get(figure.name);
+
+      if (!figure || !drawing) {
+        if (part) {
+          fragment.append(document.createTextNode(part));
+        }
+        continue;
+      }
+
+      const block = document.createElement("figure");
+      block.className = "gn-tex__figure";
+      // A clone per occurrence: the same frame may be placed twice, and
+      // appending one node in two places would move it.
+      block.append(drawing.cloneNode(true));
+      if (figure.caption) {
+        const caption = document.createElement("figcaption");
+        caption.textContent = figure.caption;
+        block.append(caption);
+      }
+      fragment.append(block);
+    }
+
+    node.replaceWith(fragment);
+  }
+};
+
 export const LatexPreview: React.FC<LatexPreviewProps> = ({
   source,
   engineLabel,
+  docId,
 }) => {
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const [error, setError] = useState<RenderError | null>(null);
@@ -70,6 +146,40 @@ export const LatexPreview: React.FC<LatexPreviewProps> = ({
 
   const prepared = useMemo(() => prepareSource(source), [source]);
   const unsupported = useMemo(() => findUnsupported(source), [source]);
+
+  /**
+   * The drawings this document places, keyed by figure name.
+   *
+   * Keyed on the *names*, not on `prepared`, so editing a paragraph
+   * does not re-export every figure on every keystroke — exporting a
+   * frame to SVG is orders of magnitude dearer than typesetting a page.
+   */
+  const figureNames = useMemo(
+    () => [...new Set(prepared.figures.map((figure) => figure.name))].sort(),
+    [prepared],
+  );
+  const figureKey = figureNames.join("\u0000");
+  const [drawings, setDrawings] = useState<Map<string, SVGSVGElement>>(
+    () => new Map(),
+  );
+
+  useEffect(() => {
+    if (figureNames.length === 0) {
+      setDrawings(new Map());
+      return;
+    }
+    let cancelled = false;
+    void renderDocFigures(docId, figureNames).then((rendered) => {
+      if (!cancelled) {
+        setDrawings(rendered);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // `figureKey` is the stable identity of `figureNames`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docId, figureKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +205,7 @@ export const LatexPreview: React.FC<LatexPreviewProps> = ({
           // rewrites equation/align into the display maths it accepts.
           parse(prepared.text, { generator });
           host.replaceChildren(generator.domFragment());
+          substituteFigures(host, prepared.figures, drawings);
           setError(null);
           setEverRendered(true);
         } catch (caught) {
@@ -118,7 +229,7 @@ export const LatexPreview: React.FC<LatexPreviewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [prepared]);
+  }, [prepared, drawings]);
 
   return (
     <div className="gn-tex__preview">

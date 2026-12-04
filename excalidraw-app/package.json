@@ -26,12 +26,16 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "6.18.4",
     "@codemirror/commands": "6.11.1",
     "@codemirror/language": "6.13.1",
-    "@codemirror/legacy-modes": "6.5.5",
+    "@codemirror/lint": "6.9.2",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.15",
     "@excalidraw/random-username": "1.0.0",
+    "@lezer/common": "1.5.0",
+    "@lezer/highlight": "1.2.3",
+    "@lezer/lr": "1.4.7",
     "@sentry/browser": "9.0.1",
     "@supabase/supabase-js": "2.119.0",
     "callsites": "4.2.0",
@@ -56,16 +60,18 @@
   "prettier": "@excalidraw/prettier-config",
   "scripts": {
     "build-node": "node ./scripts/build-node.js",
-    "build:app:docker": "cross-env VITE_APP_DISABLE_SENTRY=true vite build",
-    "build:app": "cross-env NODE_OPTIONS=--max-old-space-size=6144 cross-env VITE_APP_GIT_SHA=$VERCEL_GIT_COMMIT_SHA cross-env VITE_APP_ENABLE_TRACKING=false vite build",
+    "build:app:docker": "yarn lezer-latex:generate && cross-env VITE_APP_DISABLE_SENTRY=true vite build",
+    "build:app": "yarn lezer-latex:generate && cross-env NODE_OPTIONS=--max-old-space-size=6144 cross-env VITE_APP_GIT_SHA=$VERCEL_GIT_COMMIT_SHA cross-env VITE_APP_ENABLE_TRACKING=false vite build",
     "build:version": "node ../scripts/build-version.js",
     "build": "yarn build:app && yarn build:version",
-    "start": "yarn && vite",
+    "start": "yarn && yarn lezer-latex:generate && vite",
     "start:production": "yarn build && yarn serve",
     "serve": "npx http-server build -a localhost -p 5001 -o",
-    "build:preview": "yarn build && vite preview --port 5000"
+    "build:preview": "yarn build && vite preview --port 5000",
+    "lezer-latex:generate": "node ../scripts/lezer-latex-generate.mjs"
   },
   "devDependencies": {
+    "@lezer/generator": "1.8.0",
     "vite-plugin-sitemap": "0.7.1"
   }
 }

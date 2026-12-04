@@ -34,6 +34,11 @@ export interface LatexEditorProps {
   onClose: () => void;
   onRename?: (title: string) => void;
   theme?: "light" | "dark";
+  /**
+   * Open this same document's canvas. Absent when the shell has no
+   * canvas to switch to, in which case the button is not offered.
+   */
+  onOpenCanvas?: () => void;
 }
 
 /** How long after the last keystroke the preview recompiles. */
@@ -45,6 +50,7 @@ export const LatexEditor: React.FC<LatexEditorProps> = ({
   onClose,
   onRename,
   theme,
+  onOpenCanvas,
 }) => {
   const [source, setSource] = useState<string | null>(null);
   const [engineId, setEngineId] = useState("lite");
@@ -139,6 +145,20 @@ export const LatexEditor: React.FC<LatexEditorProps> = ({
         />
 
         <div className="gn-tex__actions">
+          {onOpenCanvas && (
+            <button
+              type="button"
+              className="gn-tex__draw"
+              onClick={() => {
+                // Flush first: the canvas writes the same scene record,
+                // and a debounced source save landing afterwards would
+                // be merged against a scene it had not seen.
+                void flushLatexSaves().then(onOpenCanvas);
+              }}
+            >
+              Drawing
+            </button>
+          )}
           <button
             type="button"
             className="gn-tex__toggle"
@@ -184,7 +204,11 @@ export const LatexEditor: React.FC<LatexEditorProps> = ({
           </div>
         )}
 
-        <LatexPreview source={typeset} engineLabel={engine.label} />
+        <LatexPreview
+          source={typeset}
+          engineLabel={engine.label}
+          docId={docId}
+        />
       </div>
 
       <footer className="gn-tex__footer">

@@ -1,5 +1,13 @@
-export { findUnsupported, prepareSource } from "./prepare";
-export type { PreparedSource } from "./prepare";
+export { figureMarker, findUnsupported, prepareSource } from "./prepare";
+export type { PlacedFigure, PreparedSource } from "./prepare";
+
+export {
+  FIGURE_FRAME_PREFIX,
+  figureNameOf,
+  listDocFigures,
+  renderDocFigures,
+} from "./figures";
+export type { DocFigure } from "./figures";
 
 export { getEngine, listEngines, liteEngine, registerEngine } from "./engine";
 export type { LatexEngine } from "./engine";

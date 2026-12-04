@@ -32,7 +32,44 @@ export interface PreparedSource {
   text: string;
   /** Environments that were rewritten, for the editor to disclose. */
   rewritten: string[];
+  /** Figures the source placed, in the order they appear. */
+  figures: PlacedFigure[];
 }
+
+/** One `\gnfigure` in the source. */
+export interface PlacedFigure {
+  /** The frame name after `fig:` — see `./figures.ts`. */
+  name: string;
+  /** The optional caption, or `null` if none was given. */
+  caption: string | null;
+  /** The marker standing in for it in the prepared text. */
+  marker: string;
+}
+
+/**
+ * `\gnfigure[caption]{name}` — place a drawing from this document's
+ * canvas.
+ *
+ * Deliberately not `\includegraphics`: that addresses a file, and
+ * these figures are not files. A distinct name also keeps the LaTeX
+ * honest about being this app's, so a `.tex` downloaded from here does
+ * not look like it would compile unchanged elsewhere.
+ */
+const FIGURE_MACRO = /\\gnfigure(?:\[([^\]]*)\])?\{([^}]*)\}/g;
+
+/**
+ * What a figure leaves in the text for the preview to find.
+ *
+ * LaTeX.js has never heard of `\gnfigure`, so the macro cannot reach
+ * it — it has to become something the parser accepts. Plain text does,
+ * and survives into the DOM as a text node the preview can locate and
+ * swap the drawing into.
+ *
+ * The brackets are what the reader sees if that swap does not happen:
+ * a named, obviously-unresolved placeholder beats a blank space or a
+ * parse error three hundred lines up.
+ */
+export const figureMarker = (name: string): string => `\u27e6fig:${name}\u27e7`;
 
 /** Replace `body` while leaving protected spans untouched. */
 const outsideProtected = (
@@ -59,9 +96,29 @@ const outsideProtected = (
  */
 export const prepareSource = (source: string): PreparedSource => {
   const rewritten = new Set<string>();
+  const figures: PlacedFigure[] = [];
   let counter = 0;
 
-  const text = outsideProtected(source, (chunk) =>
+  const withFigures = outsideProtected(source, (chunk) =>
+    chunk.replace(
+      FIGURE_MACRO,
+      (_whole, caption: string | undefined, name: string) => {
+        const label = name.trim();
+        if (!label) {
+          return "";
+        }
+        const marker = figureMarker(label);
+        figures.push({
+          name: label,
+          caption: caption?.trim() ? caption.trim() : null,
+          marker,
+        });
+        return marker;
+      },
+    ),
+  );
+
+  const text = outsideProtected(withFigures, (chunk) =>
     chunk.replace(
       /\\begin\{(equation\*?|align\*?|displaymath)\}([\s\S]*?)\\end\{\1\}/g,
       (_whole, name: string, body: string) => {
@@ -81,7 +138,7 @@ export const prepareSource = (source: string): PreparedSource => {
     ),
   );
 
-  return { text, rewritten: [...rewritten].sort() };
+  return { text, rewritten: [...rewritten].sort(), figures };
 };
 
 /**

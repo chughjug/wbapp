@@ -12,3 +12,7 @@ coverage
 # Standalone Heroku relay + Chrome MV3 agent (not part of the Vite/TS app lint graph)
 canvas-bridge/
 chrome-extension/
+# Vendored from overleaf/overleaf (AGPL-3.0) — kept byte-identical to
+# upstream apart from import rewrites, so it stays diffable on re-sync.
+# See excalidraw-app/goodnotes/latex/NOTICE.md.
+excalidraw-app/goodnotes/latex/overleaf/
