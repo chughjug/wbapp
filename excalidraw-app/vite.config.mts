@@ -358,8 +358,14 @@ export default defineConfig(({ mode }) => {
                 // `yarn dev`: the checker expands the glob, the build rewrites
                 // `build/assets/<hash>.js`, and the next read dies with ENOENT
                 // on a filename that no longer exists.
+                // `goodnotes/latex/overleaf` is vendored AGPL source kept
+                // byte-identical to upstream; it follows Overleaf's lint
+                // rules, not ours. The repo-root `.eslintignore` does not
+                // cover it here — per the note above, eslint resolves that
+                // file against this cwd, not the root — so it is excluded
+                // explicitly or the build fails on someone else's style.
                 lintCommand:
-                  'eslint "./**/*.{js,ts,tsx}" --ignore-pattern build --ignore-pattern dist --ignore-pattern dev-dist',
+                  'eslint "./**/*.{js,ts,tsx}" --ignore-pattern build --ignore-pattern dist --ignore-pattern dev-dist --ignore-pattern "goodnotes/latex/overleaf/**"',
               },
         overlay: {
           initialIsOpen: envVars.VITE_APP_COLLAPSE_OVERLAY === "false",
