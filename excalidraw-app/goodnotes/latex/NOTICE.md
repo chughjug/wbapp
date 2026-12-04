@@ -19,6 +19,18 @@ The repository LICENSE has been changed to AGPL-3.0 to reflect this.
 The Excalidraw code this project forked remains MIT-licensed and its
 notice is retained there; MIT permits the combination.
 
+**This was the owner's decision, taken with the consequence stated.**
+Recording that explicitly because the opposite conclusion is still in
+this repository's history: the design note at `3af18f5` recommended
+against vendoring and argued for keeping wbapp MIT and talking to
+CLSI over HTTP instead. That recommendation was put to the owner
+together with the §13 consequence above — including that it reaches
+the whole application, not this folder, and that deleting the files
+later does not withdraw a release already made under it — and the
+owner chose to vendor anyway. Anyone reading the reversal should know
+it was made deliberately and by the person entitled to make it, not
+inherited from a plan or assumed by an agent.
+
 If this is not wanted, the fix is to remove `./overleaf/`, revert the
 LICENSE, and put `SourceEditor.tsx` back on `@codemirror/legacy-modes`'
 `stex` — but only before a release goes out under AGPL, because the
