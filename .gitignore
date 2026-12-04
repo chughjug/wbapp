@@ -38,3 +38,9 @@ meta*.json
 # Local CLSI compile server working directories (docker compose --profile latex)
 clsi-compiles/
 clsi-cache/
+
+# Generated from lezer-latex/latex.grammar by scripts/lezer-latex-generate.mjs,
+# which every build and the typecheck gate run first. Not committed: it is a
+# build artifact, and a stale committed copy of a parser is worse than none.
+excalidraw-app/goodnotes/latex/overleaf/lezer-latex/latex.mjs
+excalidraw-app/goodnotes/latex/overleaf/lezer-latex/latex.terms.mjs
