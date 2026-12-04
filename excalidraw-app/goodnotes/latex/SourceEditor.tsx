@@ -1,31 +1,43 @@
 /**
- * The source pane: CodeMirror 6 with TeX highlighting.
+ * The source pane: CodeMirror 6 running Overleaf's own LaTeX language.
  *
- * CodeMirror 6 is what Overleaf itself moved to, and it is MIT. Hand-wired
- * here rather than through `@uiw/react-codemirror`: the wrapper pins its
- * own `@codemirror/*` copies, and two instances of `@codemirror/state` in
- * one bundle is the classic CM6 runtime failure. A `useEffect` and an
- * `EditorView` is all this needs.
+ * Highlighting, folding, autocomplete, the outline and the linter all
+ * come from the vendored Overleaf code in `./overleaf` — see
+ * `./OVERLEAF.md` for what was taken and the licence that came with it.
+ * This replaced `@codemirror/legacy-modes`' `stex`, which is a stream
+ * parser: it could colour tokens but produced no syntax tree, so there
+ * was nothing to fold, complete against or lint.
  *
- * Highlighting comes from `@codemirror/legacy-modes`' `stex` mode, which
- * is MIT. The obvious alternative, `codemirror-lang-latex`, **relicensed
- * to AGPL-3.0 at 0.5.0** — its grammar derives from Overleaf's, which is
- * AGPL — so it is disqualified for this MIT fork. `stex` is a stream
- * parser, so there is no syntax tree: colouring yes, structural folding
- * no. That is the trade this licence constraint forces.
+ * `language()` is the single entry point into the vendored tree. It
+ * loads the grammar asynchronously, then dispatches the effects that
+ * hand the extensions their metadata and switch the linter on — which
+ * is why the linter stays silent if you build the extension list by
+ * hand instead of going through it.
+ *
+ * Hand-wired rather than through `@uiw/react-codemirror`: the wrapper
+ * pins its own `@codemirror/*` copies, and two instances of
+ * `@codemirror/state` in one bundle is the classic CM6 runtime failure.
  *
  * CM6 needs no stylesheet import and no web worker; it injects its own
  * styles. Importing a CSS file for it is a common wrong step.
  */
 
+import {
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+} from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import {
-  StreamLanguage,
   bracketMatching,
+  codeFolding,
   defaultHighlightStyle,
+  foldGutter,
+  foldKeymap,
   syntaxHighlighting,
 } from "@codemirror/language";
-import { stex } from "@codemirror/legacy-modes/mode/stex";
+import { lintKeymap } from "@codemirror/lint";
 import { Compartment, EditorState } from "@codemirror/state";
 import {
   EditorView,
@@ -35,6 +47,9 @@ import {
   lineNumbers,
 } from "@codemirror/view";
 import React, { useEffect, useRef } from "react";
+
+import { language } from "./overleaf/extensions/language";
+import { emptyMetadata } from "./overleafMetadata";
 
 import "./SourceEditor.scss";
 
@@ -115,13 +130,31 @@ export const SourceEditor: React.FC<SourceEditorProps> = ({
           highlightActiveLineGutter(),
           bracketMatching(),
           history(),
-          StreamLanguage.define(stex),
+          codeFolding(),
+          foldGutter(),
+          // `closeBrackets` reads the per-language configuration the
+          // vendored `close-bracket-config` contributes, so $…$ and
+          // display-maths delimiters close the way they do in Overleaf.
+          closeBrackets(),
+          // The vendored completion sources are registered as language
+          // data; without this extension nothing consumes them.
+          autocompletion(),
+          // Loads Overleaf's LaTeX grammar and turns on its linter. The
+          // document name decides the language, so it has to end .tex.
+          language("main.tex", emptyMetadata(), { syntaxValidation: true }),
           // A language alone colours nothing: CM6 needs a highlight style
           // bound to the tags the parser emits. Without this the source
           // rendered as undifferentiated black text.
           syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
           EditorView.lineWrapping,
-          keymap.of([...defaultKeymap, ...historyKeymap]),
+          keymap.of([
+            ...closeBracketsKeymap,
+            ...defaultKeymap,
+            ...historyKeymap,
+            ...foldKeymap,
+            ...completionKeymap,
+            ...lintKeymap,
+          ]),
           themeRef.current.of(dark ? darkTheme : lightTheme),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {

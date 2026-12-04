@@ -1,30 +1,38 @@
 /**
- * The seam a real LaTeX engine would plug into.
+ * The seam a real LaTeX engine plugs into.
  *
- * This app ships `liteEngine` — the subset parser in `./parse` plus the
- * MathJax this app already loads — because every real engine costs either
- * a licence this project cannot take or a download it cannot justify:
+ * The default is `liteEngine` — LaTeX.js, which renders in the browser,
+ * offline, on every keystroke. It is not a TeX engine: no custom
+ * macros, TikZ, BibTeX or tables.
  *
- * | Engine                     | Licence    | Download                         |
- * | -------------------------- | ---------- | -------------------------------- |
- * | SwiftLaTeX (pdfTeX/XeTeX)  | AGPL-3.0   | ~1.7 MB wasm, then ~27 MB of TeX |
- * | TeXlyre / busytex          | AGPL-3.0   | ~32 MB wasm + 90–400 MB packs    |
- * | Overleaf (self-hosted)     | AGPL-3.0   | 4.5–8.5 GB image, a build farm   |
- * | Tectonic via glyphtex      | MIT        | ~20–30 MB, packs on demand       |
- * | Typst (not LaTeX)          | Apache-2.0 | ~28 MB (10.8 MB gzipped)         |
+ * A real one means one of these, and the choice is narrower than it
+ * looks because pdfTeX is GPL and the TeX Live packages are GPL-family,
+ * so every working engine carries copyleft:
  *
- * AGPL is the hard one: this is an MIT Excalidraw fork, and linking AGPL
- * code into a network-delivered app would force the whole combined work
- * open. That is the owner's decision to make, not something to slip into
- * a feature branch. The MIT options are viable but only as an **opt-in
- * download**, and every one of them fetches packages from a TeX Live
- * endpoint at compile time — SwiftLaTeX's public one is already dead,
- * which is exactly the dependency an offline-first notes app must not
- * acquire by accident.
+ * | Engine                    | Licence    | Runs    | Cost                  |
+ * | ------------------------- | ---------- | ------- | --------------------- |
+ * | SwiftLaTeX (pdfTeX/XeTeX) | AGPL-3.0   | browser | ~1.7 MB wasm + ~27 MB |
+ * | TeXlyre / busytex         | AGPL-3.0   | browser | ~32 MB wasm + packs   |
+ * | Tectonic (wasm builds)    | AGPL-3.0   | browser | ~20–30 MB             |
+ * | Overleaf CLSI             | AGPL-3.0   | server  | TeX Live container    |
+ * | Typst (not LaTeX)         | Apache-2.0 | browser | ~28 MB                |
  *
- * So: the lite engine is the default and always works offline. Adding a
- * real one later means implementing `LatexEngine` and registering it —
- * nothing in the editor, the storage or the export path needs to change.
+ * An earlier version of this table claimed an MIT browser engine was
+ * available. That was wrong, and it is worth not repeating: Tectonic's
+ * *core* is MIT, but the browser builds go AGPL once they link a PDF
+ * previewer, and no permissive browser build of real TeX exists.
+ *
+ * The licence is no longer a constraint here — this app vendors
+ * Overleaf's editor and is AGPL-3.0 itself (see ./NOTICE.md). What
+ * still decides the choice is where the engine runs. A browser engine
+ * keeps the app offline-first but downloads tens of megabytes and
+ * fetches packages from a TeX Live endpoint at compile time, which is a
+ * dependency an offline-first notes app should not acquire by accident
+ * — SwiftLaTeX's public endpoint is already dead. A server engine
+ * costs a round trip and cannot work offline, but gives full TeX Live.
+ *
+ * Adding either means implementing `LatexEngine` and registering it;
+ * nothing in the editor, the storage or the export path changes.
  */
 
 export interface LatexEngine {
